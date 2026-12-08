@@ -170,8 +170,9 @@ function editor(){
  '<p class="preview-point">時給 '+yen(j.wage)+'円｜'+esc(j.area)+'</p>'+week(j)+'<h3>社員業務の課題</h3><p class="prose">'+esc(j.task)+'</p>'+
  '<p class="small">募集を保存すると学生向け一覧・詳細も更新されます。</p></aside></div>';
 }
-function modalOpen(inner){modal.hidden=false;modal.innerHTML='<div class="modal-dialog" role="dialog" aria-modal="true" aria-label="デモ操作"><button class="modal-close" type="button" data-action="close" aria-label="閉じる">×</button>'+inner+"</div>";modal.querySelector(".modal-close").focus();}
-function close(){modal.hidden=true;modal.innerHTML="";}
+let modalOpener=null;
+function modalOpen(inner){modalOpener=document.activeElement;modal.hidden=false;modal.innerHTML='<div class="modal-dialog" role="dialog" aria-modal="true" aria-label="デモ操作"><button class="modal-close" type="button" data-action="close" aria-label="閉じる">×</button>'+inner+"</div>";modal.querySelector(".modal-close").focus();}
+function close(){modal.hidden=true;modal.innerHTML="";const back=modalOpener;modalOpener=null;if(back&&back.isConnected&&back!==document.body)back.focus();else{const h=page.querySelector("h1,h2");if(h){h.tabIndex=-1;h.focus();}}}
 function applyModal(id){
  const j=getJob(id);if(!j)return;
  if(applied(id)){say("この求人には応募済みです");return;}
@@ -242,7 +243,11 @@ document.addEventListener("submit",e=>{
  if(form.id==="candidate-form"){const c=allCandidates().find(x=>x.id===v.candidateId);if(c){if(c.id.startsWith("demo-application-")){const ix=Number(c.id.slice("demo-application-".length));if(data.applications[ix])data.applications[ix].status=v.stage;}else{const actual=data.candidates.find(x=>x.id===c.id);if(actual)actual.stage=v.stage;}persist();draw();say("進捗を更新しました");}return;}
  if(form.id==="evaluation-form"){data.evaluations[v.candidateId]=String(v.evaluation||"").trim();persist();say("評価メモを保存しました");return;}
 });
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)close();});
+document.addEventListener("keydown",e=>{if(modal.hidden)return;if(e.key==="Escape"){close();return;}
+ if(e.key==="Tab"){const f=[...modal.querySelectorAll('button,[href],input:not([type="hidden"]),select,textarea')].filter(x=>!x.disabled);if(!f.length)return;const first=f[0],last=f[f.length-1];
+  if(e.shiftKey&&(document.activeElement===first||!modal.contains(document.activeElement))){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&(document.activeElement===last||!modal.contains(document.activeElement))){e.preventDefault();first.focus();}}
+});
 modal.addEventListener("click",e=>{if(e.target===modal)close();});
 draw();
 })();
